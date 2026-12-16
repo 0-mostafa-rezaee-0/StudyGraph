@@ -10,7 +10,7 @@ The FastAPI service that runs the StudyGraph agent: it plans study steps, writes
 | --- | --- |
 | `studygraph/` | The agent package (graph, writers, verifier, retriever, schemas, API) |
 | `tests/` | Unit, graph and API tests |
-| `requirements.txt` | Runtime dependencies (pinned) |
+| `requirements.txt` | Runtime dependencies (pinned): FastAPI, LangGraph and its SQLite checkpointer, Pydantic, httpx |
 | `requirements-dev.txt` | Runtime plus test dependencies |
 | `pytest.ini` | Test settings |
 | `Dockerfile` | Container image for the API (build from the repository root) |

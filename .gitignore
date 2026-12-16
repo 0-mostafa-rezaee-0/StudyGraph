@@ -11,6 +11,9 @@ node_modules/
 out/
 *.tsbuildinfo
 
+# Local session checkpoints
+*.db
+
 # Local settings
 .env
 .env.local

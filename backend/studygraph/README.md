@@ -8,7 +8,7 @@ The agent itself. Each file does one job, so the graph reads like the diagram in
 
 | File | What it does |
 | --- | --- |
-| `config.py` | Settings from environment variables (`STUDYGRAPH_*`) |
+| `config.py` | Settings from environment variables (`STUDYGRAPH_*`), including where checkpoints are kept |
 | `schemas.py` | Pydantic models every node reads and writes: `StudyStep`, `Question`, `Verdict`, `CheckedQuestion` |
 | `ingest.py` | Loads the notes and splits them into chunks that keep their title and section |
 | `retriever.py` | Okapi BM25 written from scratch (same as CiteRAG), used to rank sections against the goal |

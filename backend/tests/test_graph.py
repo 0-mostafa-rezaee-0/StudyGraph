@@ -110,3 +110,12 @@ def test_revisions_are_limited():
         agent.review(session_id, "revise")
     with pytest.raises(ValueError):
         agent.review(session_id, "maybe")
+
+
+def test_sqlite_checkpoints_survive_a_restart(tmp_path):
+    db = str(tmp_path / "sessions.db")
+    first = StudyGraph(Settings(provider="template", checkpoint_db=db))
+    session_id, _ = first.start("central limit theorem")
+    restarted = StudyGraph(Settings(provider="template", checkpoint_db=db))  # a fresh process would do the same
+    assert restarted.state(session_id)["status"] == "awaiting_review"
+    assert restarted.review(session_id, "approve")["status"] == "published"

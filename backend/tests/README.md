@@ -9,7 +9,7 @@ Proof that the agent plans, checks, retries, pauses and resumes as designed. No 
 | File | What it checks |
 | --- | --- |
 | `conftest.py` | Shared fixtures: offline settings and the loaded notes |
-| `test_graph.py` | Planning, grounding of accepted questions, pause and resume, approve, reject and revise, the revision limit, no-match, the retry loop and the attempt limit |
+| `test_graph.py` | Planning, grounding of accepted questions, pause and resume, approve, reject and revise, the revision limit, SQLite checkpoints surviving a restart, no-match, the retry loop and the attempt limit |
 | `test_verifier.py` | Each self-check rule, with its reason |
 | `test_writers.py` | The template writer, JSON parsing of model replies, Ollama and OpenAI-compatible request formats |
 | `test_api.py` | The HTTP endpoints, error codes and input validation |

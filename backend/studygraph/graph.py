@@ -11,16 +11,20 @@ r"""The agent: a LangGraph state machine with a retry loop and a human approval 
             dropped questions move to "rejected" with the reviewer's feedback and the agent refills.
 - publish:  marks the session published or rejected.
 
-State is checkpointed (MemorySaver), so a session can stop at the review step and resume later.
+State is checkpointed (in memory, or in SQLite when STUDYGRAPH_CHECKPOINT_DB is set), so a session
+can stop at the review step and resume later, even after a server restart.
 """
 
 from __future__ import annotations
 
 import operator
+import sqlite3
 import uuid
 from typing import Annotated, Any, TypedDict
 
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, StateGraph
 
 from .config import Settings, get_settings
@@ -188,7 +192,13 @@ class StudyGraph:
         g.add_conditional_edges("verify", self.after_verify, {"generate": "generate", "review": "review"})
         g.add_conditional_edges("review", self.after_review, {"generate": "generate", "publish": "publish"})
         g.add_edge("publish", END)
-        return g.compile(checkpointer=MemorySaver(), interrupt_before=["review"])
+        return g.compile(checkpointer=self._checkpointer(), interrupt_before=["review"])
+
+    def _checkpointer(self) -> BaseCheckpointSaver:
+        if not self.settings.checkpoint_db:
+            return MemorySaver()
+        conn = sqlite3.connect(self.settings.checkpoint_db, check_same_thread=False)
+        return SqliteSaver(conn)
 
     # ----- public API ------------------------------------------------------------
     def start(self, goal: str) -> tuple[str, StudyState]:

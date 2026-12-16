@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="tests" src="https://img.shields.io/badge/tests-26%20passing-2E7D32">
+  <img alt="tests" src="https://img.shields.io/badge/tests-27%20passing-2E7D32">
   <img alt="plan accuracy" src="https://img.shields.io/badge/plan%20recall-100%25-2E7D32">
   <img alt="api key" src="https://img.shields.io/badge/API%20key-not%20needed-2E7D32">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-blue">
@@ -68,6 +68,7 @@ flowchart LR
 - The state is a `TypedDict` holding the plan, accepted and rejected questions, the attempt and revision counts, the reviewer's decision and an append-only trace.
 - Every node reads and writes **Pydantic models** (`StudyStep`, `Question`, `Verdict`), so a malformed model reply is dropped instead of breaking the run.
 - The graph is compiled with a `MemorySaver` checkpointer and `interrupt_before=["review"]`. The API returns at the pause; `POST /sessions/{id}/review` writes the decision into the state and resumes the same run. Revisions are limited by `STUDYGRAPH_MAX_REVISIONS`.
+- Set `STUDYGRAPH_CHECKPOINT_DB=sessions.db` to keep checkpoints in SQLite: a session paused for review survives a server restart and resumes where it stopped.
 
 More detail: [docs/architecture.md](docs/architecture.md).
 
@@ -82,7 +83,7 @@ cd StudyGraph
 # 1) Backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r backend/requirements-dev.txt
-cd backend && pytest && cd ..                  # 26 tests, about 2 seconds
+cd backend && pytest && cd ..                  # 27 tests, about 2 seconds
 python eval/run_eval.py                        # step-by-step evaluation
 uvicorn studygraph.api:app --app-dir backend --reload --port 8000
 
@@ -154,7 +155,7 @@ Every folder has its own README that explains what is inside.
 
 # 8. Testing and CI
 
-- `backend/tests/` covers the plan, grounding of every accepted question, the pause and resume around human review, approve, reject and **revise** paths, the revision limit, the no-match path, the **retry loop** (a fake writer returns an ungrounded question first, so the graph must reject it and retry), the attempt limit, every verifier rule, both LLM writers (calls mocked with `httpx.MockTransport`) and the API.
+- `backend/tests/` covers the plan, grounding of every accepted question, the pause and resume around human review, approve, reject and **revise** paths, the revision limit, SQLite checkpoints surviving a restart, the no-match path, the **retry loop** (a fake writer returns an ungrounded question first, so the graph must reject it and retry), the attempt limit, every verifier rule, both LLM writers (calls mocked with `httpx.MockTransport`) and the API.
 - `test_eval_gate.py` runs the full evaluation and **fails the build if the agent gets worse**.
 - GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the tests, posts the evaluation report to the job summary, and type-checks and builds the frontend.
 
@@ -168,7 +169,6 @@ Every folder has its own README that explains what is inside.
 
 # 10. Roadmap
 
-- [ ] Persistent checkpoints (SQLite) so sessions survive a restart
 - [ ] Tracing with Langfuse, next to the built-in trace
 - [ ] Larger open corpus (an OpenStax textbook, CC BY 4.0)
 - [ ] An MCP tool that exposes "make a study plan" to other agents

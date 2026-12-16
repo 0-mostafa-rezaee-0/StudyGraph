@@ -38,7 +38,7 @@ The graph is compiled with `MemorySaver()` and `interrupt_before=["review"]`. Ea
 - `POST /sessions/{id}/review` calls `update_state` with `decision`, `feedback` and `remove`, then `invoke(None, ...)` to continue the same run. After a revision the graph pauses at `review` again.
 - Reviewing a session that is not paused, or asking for more than `STUDYGRAPH_MAX_REVISIONS` revisions, returns `409`.
 
-`MemorySaver` keeps sessions in memory, so they end when the server restarts; a SQLite checkpointer is on the roadmap.
+By default `MemorySaver` keeps sessions in memory, so they end when the server restarts. With `STUDYGRAPH_CHECKPOINT_DB=<file>` the graph uses LangGraph's `SqliteSaver` instead: every step's state is written to that file, and a new server process can read and resume any paused session (see `test_sqlite_checkpoints_survive_a_restart`).
 
 ## Verifier rules
 
