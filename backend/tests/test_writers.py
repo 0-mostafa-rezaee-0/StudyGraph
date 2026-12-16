@@ -53,9 +53,10 @@ def test_ollama_writer_calls_chat_api(chunks):
         return httpx.Response(200, json={"message": {"content": "[]"}})
 
     writer = build_writer(Settings(provider="ollama"), httpx.Client(transport=httpx.MockTransport(handler)))
-    assert writer.write(step, picked, 2, set()) == []
+    assert writer.write(step, picked, 2, set(), feedback="ask about outliers") == []
     assert seen["url"].endswith("/api/chat")
     assert seen["body"]["format"] == "json"
+    assert "Reviewer feedback to follow: ask about outliers" in seen["body"]["messages"][1]["content"]
 
 
 def test_openai_writer_sends_bearer_token(chunks):

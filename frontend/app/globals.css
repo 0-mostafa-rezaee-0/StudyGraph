@@ -48,3 +48,5 @@ tr.miss td { background: #fff4f2; }
 .review button { padding: 0 18px; border: 0; border-radius: 10px; color: #fff; cursor: pointer; }
 .review .approve { background: var(--ok); }
 .review .reject { background: var(--bad); }
+.review .revise { background: var(--accent); }
+.question.dropped summary { text-decoration: line-through; color: var(--muted); }

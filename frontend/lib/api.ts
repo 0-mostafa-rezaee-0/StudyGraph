@@ -17,11 +17,12 @@ export type Question = {
 export type Session = {
   session_id: string;
   goal: string;
-  status: "awaiting_review" | "published" | "rejected" | "no_match";
+  status: "awaiting_review" | "revising" | "published" | "rejected" | "no_match";
   plan: Step[];
   questions: Question[];
   rejected: Question[];
   attempts: number;
+  revisions: number;
   feedback: string;
   trace: { node: string; detail: string }[];
 };
@@ -40,5 +41,7 @@ const post = <T,>(path: string, body: unknown) =>
 
 export const startSession = (goal: string) => post<Session>("/sessions", { goal });
 
-export const reviewSession = (id: string, approved: boolean, feedback: string) =>
-  post<Session>(`/sessions/${id}/review`, { approved, feedback });
+export type Decision = "approve" | "reject" | "revise";
+
+export const reviewSession = (id: string, decision: Decision, feedback: string, remove: string[] = []) =>
+  post<Session>(`/sessions/${id}/review`, { decision, feedback, remove });

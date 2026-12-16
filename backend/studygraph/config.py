@@ -18,6 +18,7 @@ class Settings:
     max_steps: int = field(default_factory=lambda: int(os.getenv("STUDYGRAPH_MAX_STEPS", 3)))
     questions_per_step: int = field(default_factory=lambda: int(os.getenv("STUDYGRAPH_QUESTIONS_PER_STEP", 2)))
     max_attempts: int = field(default_factory=lambda: int(os.getenv("STUDYGRAPH_MAX_ATTEMPTS", 3)))
+    max_revisions: int = field(default_factory=lambda: int(os.getenv("STUDYGRAPH_MAX_REVISIONS", 2)))
     provider: str = field(default_factory=lambda: os.getenv("STUDYGRAPH_PROVIDER", "template"))
     model: str = field(default_factory=lambda: os.getenv("STUDYGRAPH_MODEL", "llama3.1:8b"))
     base_url: str = field(default_factory=lambda: os.getenv("STUDYGRAPH_BASE_URL", ""))

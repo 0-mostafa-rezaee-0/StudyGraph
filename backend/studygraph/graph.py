@@ -1,12 +1,15 @@
 r"""The agent: a LangGraph state machine with a retry loop and a human approval step.
 
     make_plan -> generate -> verify --(questions missing, attempts left)--> generate
-                                     \--(done or out of attempts)--> [human review] -> publish
+                                     \--(done or out of attempts)--> [pause] review --approve/reject--> publish
+                                                                              \--revise--> generate
 
 - make_plan: ranks the sections of the notes against the learner's goal (BM25) and keeps the top few.
 - generate: asks the question writer for questions, only for steps that still need them.
 - verify:   checks every question against its source sentence; failures keep their reason.
-- publish:  runs only after a person approves or rejects (the graph pauses before it).
+- review:   the graph pauses before this node. A person approves, rejects, or asks for a revision:
+            dropped questions move to "rejected" with the reviewer's feedback and the agent refills.
+- publish:  marks the session published or rejected.
 
 State is checkpointed (MemorySaver), so a session can stop at the review step and resume later.
 """
@@ -35,8 +38,10 @@ class StudyState(TypedDict, total=False):
     accepted: list[dict[str, Any]]
     rejected: list[dict[str, Any]]
     attempts: int
-    approved: bool | None
+    decision: str
+    remove: list[str]
     feedback: str
+    revisions: int
     status: str
     trace: Annotated[list[dict[str, Any]], operator.add]
 
@@ -80,6 +85,7 @@ class StudyGraph:
             "accepted": [],
             "rejected": [],
             "attempts": 0,
+            "revisions": 0,
             "status": status,
             "trace": [{"node": "make_plan", "detail": detail}],
         }
@@ -100,7 +106,7 @@ class StudyGraph:
             if step.step_id not in missing:
                 continue
             chunks = [self.by_id[cid] for cid in step.chunk_ids]
-            for q in self.writer.write(step, chunks, missing[step.step_id], seen):
+            for q in self.writer.write(step, chunks, missing[step.step_id], seen, state.get("feedback", "")):
                 candidates.append(q.model_dump())
         return {
             "candidates": candidates,
@@ -133,8 +139,25 @@ class StudyGraph:
             "trace": [{"node": "verify", "detail": f"{len(accepted)} accepted, {len(rejected)} rejected so far"}],
         }
 
+    def review_node(self, state: StudyState) -> StudyState:
+        if state.get("decision") != "revise":
+            return {"trace": [{"node": "review", "detail": f"reviewer chose {state.get('decision')}"}]}
+        drop = set(state.get("remove", []))
+        reason = "removed by reviewer" + (f": {state['feedback']}" if state.get("feedback") else "")
+        kept = [q for q in state["accepted"] if q["prompt"] not in drop]
+        removed = [{**q, "verdict": {"ok": False, "reason": reason}} for q in state["accepted"] if q["prompt"] in drop]
+        return {
+            "accepted": kept,
+            "rejected": state.get("rejected", []) + removed,
+            "attempts": 0,
+            "revisions": state.get("revisions", 0) + 1,
+            "remove": [],
+            "status": "revising",
+            "trace": [{"node": "review", "detail": f"revision requested: {len(removed)} question(s) removed"}],
+        }
+
     def publish(self, state: StudyState) -> StudyState:
-        approved = bool(state.get("approved"))
+        approved = state.get("decision") == "approve"
         return {
             "status": "published" if approved else "rejected",
             "trace": [{"node": "publish", "detail": "approved by reviewer" if approved else "rejected by reviewer"}],
@@ -147,20 +170,25 @@ class StudyGraph:
     def after_verify(self, state: StudyState) -> str:
         if self._missing(state) and state["attempts"] < self.settings.max_attempts:
             return "generate"
-        return "publish"
+        return "review"
+
+    def after_review(self, state: StudyState) -> str:
+        return "generate" if state.get("decision") == "revise" else "publish"
 
     def _build(self):
         g = StateGraph(StudyState)
         g.add_node("make_plan", self.plan)
         g.add_node("generate", self.generate)
         g.add_node("verify", self.check)
+        g.add_node("review", self.review_node)
         g.add_node("publish", self.publish)
         g.set_entry_point("make_plan")
         g.add_conditional_edges("make_plan", self.after_plan, {"generate": "generate", END: END})
         g.add_edge("generate", "verify")
-        g.add_conditional_edges("verify", self.after_verify, {"generate": "generate", "publish": "publish"})
+        g.add_conditional_edges("verify", self.after_verify, {"generate": "generate", "review": "review"})
+        g.add_conditional_edges("review", self.after_review, {"generate": "generate", "publish": "publish"})
         g.add_edge("publish", END)
-        return g.compile(checkpointer=MemorySaver(), interrupt_before=["publish"])
+        return g.compile(checkpointer=MemorySaver(), interrupt_before=["review"])
 
     # ----- public API ------------------------------------------------------------
     def start(self, goal: str) -> tuple[str, StudyState]:
@@ -170,15 +198,19 @@ class StudyGraph:
         self.graph.invoke({"goal": goal, "trace": []}, config)
         return session_id, self.state(session_id)
 
-    def review(self, session_id: str, approved: bool, feedback: str = "") -> StudyState:
-        """Record the reviewer's decision and resume the paused graph."""
+    def review(self, session_id: str, decision: str, feedback: str = "", remove: list[str] | None = None) -> StudyState:
+        """Record the reviewer's decision ("approve", "reject" or "revise") and resume the paused graph."""
+        if decision not in {"approve", "reject", "revise"}:
+            raise ValueError(f"Unknown decision: {decision!r}")
         config = {"configurable": {"thread_id": session_id}}
         snapshot = self.graph.get_state(config)
         if not snapshot.values:
             raise KeyError(session_id)
-        if "publish" not in snapshot.next:
+        if "review" not in snapshot.next:
             raise ValueError("This session is not waiting for review")
-        self.graph.update_state(config, {"approved": approved, "feedback": feedback})
+        if decision == "revise" and snapshot.values.get("revisions", 0) >= self.settings.max_revisions:
+            raise ValueError("No revisions left for this session")
+        self.graph.update_state(config, {"decision": decision, "feedback": feedback, "remove": remove or []})
         self.graph.invoke(None, config)
         return self.state(session_id)
 

@@ -9,7 +9,7 @@ The Next.js App Router pages.
 | File | What it is |
 | --- | --- |
 | `layout.tsx` | Page shell and header |
-| `page.tsx` | Goal input, the plan with its questions, rejected questions with reasons, Approve and Reject buttons, and the agent trace |
+| `page.tsx` | Goal input, the plan with its questions, rejected questions with reasons, ticks to drop questions, Approve, Revise and Reject buttons, and the agent trace |
 | `globals.css` | Styles |
 
 # 3. Usage

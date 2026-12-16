@@ -10,30 +10,33 @@
 | `plan` | `StudyStep` list: section title, document title, chunk ids |
 | `candidates` | Questions from the latest `generate`, not yet checked |
 | `accepted` / `rejected` | Checked questions, each with its `Verdict` |
-| `attempts` | How many generate-and-verify rounds have run |
-| `approved`, `feedback` | The reviewer's decision, written while the graph is paused |
-| `status` | `awaiting_review`, `published`, `rejected` or `no_match` |
+| `attempts` | How many generate-and-verify rounds have run since the last review |
+| `revisions` | How many times the reviewer asked for a revision |
+| `decision`, `feedback`, `remove` | The reviewer's decision (`approve`, `reject`, `revise`), feedback and the prompts to drop, written while the graph is paused |
+| `status` | `awaiting_review`, `revising`, `published`, `rejected` or `no_match` |
 | `trace` | Append-only list of `{node, detail}` (a reducer adds, never overwrites) |
 
 ## Nodes
 
 1. **make_plan:** BM25 ranks every chunk against the goal; the first chunk from each new section opens a step, up to `STUDYGRAPH_MAX_STEPS`. A step then covers all chunks of its section in reading order. No hit at all means `no_match`, and the graph ends.
-2. **generate:** for each step that has fewer than `STUDYGRAPH_QUESTIONS_PER_STEP` accepted questions, the writer is asked for the missing number. Prompts already seen (accepted or rejected) are passed as "do not repeat".
+2. **generate:** for each step that has fewer than `STUDYGRAPH_QUESTIONS_PER_STEP` accepted questions, the writer is asked for the missing number. Prompts already seen (accepted or rejected) are passed as "do not repeat", and the reviewer's feedback, if any, is passed too.
 3. **verify:** every candidate is checked; accepted questions fill each step's quota, failures are kept with their reason.
-4. **publish:** sets `published` or `rejected` from the reviewer's decision.
+4. **review:** the graph pauses before this node. On `revise`, the questions named in `remove` move to `rejected` with the reason "removed by reviewer: <feedback>", the attempt count resets and the graph goes back to `generate`. On `approve` or `reject` it goes on to `publish`.
+5. **publish:** sets `published` or `rejected` from the reviewer's decision.
 
 ## Routing
 
 - After `make_plan`: to `generate`, or to the end when the plan is empty.
-- After `verify`: back to `generate` while some step is short and `attempts < STUDYGRAPH_MAX_ATTEMPTS`; otherwise to `publish`.
+- After `verify`: back to `generate` while some step is short and `attempts < STUDYGRAPH_MAX_ATTEMPTS`; otherwise to `review`.
+- After `review`: to `generate` on `revise`, otherwise to `publish`.
 
 ## Pause and resume
 
-The graph is compiled with `MemorySaver()` and `interrupt_before=["publish"]`. Each session is a LangGraph thread (`thread_id` = session id).
+The graph is compiled with `MemorySaver()` and `interrupt_before=["review"]`. Each session is a LangGraph thread (`thread_id` = session id).
 
-- `POST /sessions` runs the graph until it stops before `publish` and returns the state.
-- `POST /sessions/{id}/review` calls `update_state` with `approved` and `feedback`, then `invoke(None, ...)` to continue the same run.
-- Reviewing a session that is not paused returns `409`.
+- `POST /sessions` runs the graph until it stops before `review` and returns the state.
+- `POST /sessions/{id}/review` calls `update_state` with `decision`, `feedback` and `remove`, then `invoke(None, ...)` to continue the same run. After a revision the graph pauses at `review` again.
+- Reviewing a session that is not paused, or asking for more than `STUDYGRAPH_MAX_REVISIONS` revisions, returns `409`.
 
 `MemorySaver` keeps sessions in memory, so they end when the server restarts; a SQLite checkpointer is on the roadmap.
 

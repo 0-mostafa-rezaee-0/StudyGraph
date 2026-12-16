@@ -14,7 +14,7 @@ The agent itself. Each file does one job, so the graph reads like the diagram in
 | `retriever.py` | Okapi BM25 written from scratch (same as CiteRAG), used to rank sections against the goal |
 | `writers.py` | Question writers: `template` (offline), `ollama`, `openai` (any compatible API) |
 | `verifier.py` | The self-check rules; every failure carries a readable reason |
-| `graph.py` | The LangGraph state machine: plan, generate, verify, retry loop, pause, publish |
+| `graph.py` | The LangGraph state machine: plan, generate, verify, retry loop, pause for review (approve, reject or revise), publish |
 | `api.py` | HTTP endpoints: start a session, read it, review it, health |
 
 # 3. Usage
@@ -25,6 +25,7 @@ from studygraph.graph import StudyGraph
 agent = StudyGraph()
 session_id, state = agent.start("how hypothesis tests work")   # runs until the review pause
 print([s["title"] for s in state["plan"]], len(state["accepted"]))
-state = agent.review(session_id, approved=True, feedback="good")
+state = agent.review(session_id, "revise", feedback="harder", remove=[state["accepted"][0]["prompt"]])
+state = agent.review(session_id, "approve")
 print(state["status"])   # "published"
 ```

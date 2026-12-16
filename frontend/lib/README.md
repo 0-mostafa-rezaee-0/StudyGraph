@@ -15,5 +15,6 @@ Shared code for the pages.
 ```ts
 import { startSession, reviewSession } from "../lib/api";
 const session = await startSession("conditional probability");
-await reviewSession(session.session_id, true, "good");
+await reviewSession(session.session_id, "revise", "harder", [session.questions[0].prompt]);
+await reviewSession(session.session_id, "approve", "");
 ```

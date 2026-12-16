@@ -2,14 +2,14 @@
 
 POST /sessions                 start a session; runs until the human review step
 GET  /sessions/{id}            read a session (plan, questions, rejections, trace)
-POST /sessions/{id}/review     approve or reject; resumes the graph
+POST /sessions/{id}/review     approve, reject, or revise (drop questions + feedback); resumes the graph
 GET  /health                   provider and corpus size
 """
 
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -36,8 +36,9 @@ class StartRequest(BaseModel):
 
 
 class ReviewRequest(BaseModel):
-    approved: bool
+    decision: Literal["approve", "reject", "revise"]
     feedback: str = Field(default="", max_length=1000)
+    remove: list[str] = Field(default_factory=list, description="Prompts of questions to drop when revising")
 
 
 def _view(session_id: str, state: dict[str, Any]) -> dict[str, Any]:
@@ -49,6 +50,7 @@ def _view(session_id: str, state: dict[str, Any]) -> dict[str, Any]:
         "questions": state.get("accepted", []),
         "rejected": state.get("rejected", []),
         "attempts": state.get("attempts", 0),
+        "revisions": state.get("revisions", 0),
         "feedback": state.get("feedback", ""),
         "trace": state.get("trace", []),
     }
@@ -77,7 +79,7 @@ def read(session_id: str) -> dict[str, Any]:
 @app.post("/sessions/{session_id}/review")
 def review(session_id: str, req: ReviewRequest) -> dict[str, Any]:
     try:
-        state = get_agent().review(session_id, req.approved, req.feedback)
+        state = get_agent().review(session_id, req.decision, req.feedback, req.remove)
     except KeyError:
         raise HTTPException(status_code=404, detail="Unknown session") from None
     except ValueError as err:

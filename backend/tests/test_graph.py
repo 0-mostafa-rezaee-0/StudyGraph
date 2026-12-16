@@ -31,16 +31,16 @@ def test_every_accepted_question_is_grounded(agent):
 def test_graph_pauses_then_publishes_on_approval(agent):
     session_id, state = agent.start("central limit theorem")
     assert state["status"] == "awaiting_review"
-    state = agent.review(session_id, approved=True, feedback="looks good")
+    state = agent.review(session_id, "approve", feedback="looks good")
     assert state["status"] == "published"
     assert state["trace"][-1]["node"] == "publish"
     with pytest.raises(ValueError):
-        agent.review(session_id, approved=True)
+        agent.review(session_id, "approve")
 
 
 def test_rejection_is_recorded(agent):
     session_id, _ = agent.start("probability rules")
-    state = agent.review(session_id, approved=False, feedback="too easy")
+    state = agent.review(session_id, "reject", feedback="too easy")
     assert state["status"] == "rejected" and state["feedback"] == "too easy"
 
 
@@ -60,13 +60,13 @@ class FlakyWriter(TemplateWriter):
     def __init__(self):
         self.calls = 0
 
-    def write(self, step, chunks, n, exclude):
+    def write(self, step, chunks, n, exclude, feedback=""):
         self.calls += 1
         if self.calls == 1:
             return [Question(step_id=step.step_id, prompt="What did the notes never say about this?",
                              answer="nothing", source_chunk_id=chunks[0].chunk_id,
                              source_sentence="A sentence the notes never contained.")]
-        return super().write(step, chunks, n, exclude)
+        return super().write(step, chunks, n, exclude, feedback)
 
 
 def test_verifier_failures_trigger_a_retry():
@@ -81,9 +81,32 @@ def test_verifier_failures_trigger_a_retry():
 
 def test_retries_stop_at_max_attempts():
     class EmptyWriter(TemplateWriter):
-        def write(self, step, chunks, n, exclude):
+        def write(self, step, chunks, n, exclude, feedback=""):
             return []
 
     agent = StudyGraph(Settings(provider="template", max_attempts=2), writer=EmptyWriter())
     _, state = agent.start("median")
     assert state["attempts"] == 2 and state["accepted"] == []
+
+
+def test_revise_drops_questions_and_refills(agent):
+    session_id, state = agent.start("mean median and spread")
+    dropped = state["accepted"][0]["prompt"]
+    state = agent.review(session_id, "revise", feedback="too easy", remove=[dropped])
+    assert state["status"] == "awaiting_review" and state["revisions"] == 1
+    assert dropped not in [q["prompt"] for q in state["accepted"]]
+    removed = next(q for q in state["rejected"] if q["prompt"] == dropped)
+    assert removed["verdict"]["reason"] == "removed by reviewer: too easy"
+    nodes = [t["node"] for t in state["trace"]]
+    assert nodes[nodes.index("review") + 1] == "generate" and nodes[-1] == "verify"
+    assert agent.review(session_id, "approve")["status"] == "published"
+
+
+def test_revisions_are_limited():
+    agent = StudyGraph(Settings(provider="template", max_revisions=1))
+    session_id, _ = agent.start("probability rules")
+    agent.review(session_id, "revise")
+    with pytest.raises(ValueError):
+        agent.review(session_id, "revise")
+    with pytest.raises(ValueError):
+        agent.review(session_id, "maybe")

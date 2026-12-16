@@ -33,7 +33,9 @@ def split_sentences(text: str) -> list[str]:
 class QuestionWriter(Protocol):
     name: str
 
-    def write(self, step: StudyStep, chunks: list[Chunk], n: int, exclude: set[str]) -> list[Question]: ...
+    def write(
+        self, step: StudyStep, chunks: list[Chunk], n: int, exclude: set[str], feedback: str = ""
+    ) -> list[Question]: ...
 
 
 class TemplateWriter:
@@ -41,7 +43,9 @@ class TemplateWriter:
 
     name = "template"
 
-    def write(self, step: StudyStep, chunks: list[Chunk], n: int, exclude: set[str]) -> list[Question]:
+    def write(
+        self, step: StudyStep, chunks: list[Chunk], n: int, exclude: set[str], feedback: str = ""
+    ) -> list[Question]:  # a template cannot use feedback; it simply moves on to unseen sentences
         out: list[Question] = []
         for chunk in chunks:
             for sentence in split_sentences(chunk.text):
@@ -85,10 +89,13 @@ class LLMWriter:
     def chat(self, system: str, user: str) -> str:  # pragma: no cover - overridden
         raise NotImplementedError
 
-    def write(self, step: StudyStep, chunks: list[Chunk], n: int, exclude: set[str]) -> list[Question]:
+    def write(
+        self, step: StudyStep, chunks: list[Chunk], n: int, exclude: set[str], feedback: str = ""
+    ) -> list[Question]:
         notes = "\n\n".join(f"<{c.chunk_id}>\n{c.text}" for c in chunks)
         avoid = "\n".join(sorted(exclude)) or "(none)"
-        user = f"Topic: {step.title}\nWrite {n} questions.\nDo not repeat these:\n{avoid}\n\nNotes:\n{notes}"
+        note = f"Reviewer feedback to follow: {feedback}\n" if feedback else ""
+        user = f"Topic: {step.title}\nWrite {n} questions.\n{note}Do not repeat these:\n{avoid}\n\nNotes:\n{notes}"
         raw = self.chat(SYSTEM_PROMPT, user)
         return parse_questions(raw, step, chunks)
 

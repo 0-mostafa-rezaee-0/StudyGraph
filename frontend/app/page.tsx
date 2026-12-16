@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { reviewSession, startSession, type Session } from "../lib/api";
+import { reviewSession, startSession, type Decision, type Session } from "../lib/api";
 
 const EXAMPLES = [
   "mean, median and spread",
@@ -12,6 +12,7 @@ const EXAMPLES = [
 
 const STATUS_TEXT: Record<Session["status"], string> = {
   awaiting_review: "Waiting for your review",
+  revising: "Revising",
   published: "Approved and published",
   rejected: "Rejected",
   no_match: "Nothing in the notes matches this goal",
@@ -23,6 +24,10 @@ export default function Home() {
   const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [remove, setRemove] = useState<string[]>([]);
+
+  const toggle = (prompt: string) =>
+    setRemove((cur) => (cur.includes(prompt) ? cur.filter((p) => p !== prompt) : [...cur, prompt]));
 
   async function run<T>(fn: () => Promise<T>, then: (value: T) => void) {
     setBusy(true);
@@ -39,11 +44,18 @@ export default function Home() {
   const start = (text: string) => {
     setGoal(text);
     setFeedback("");
+    setRemove([]);
     run(() => startSession(text), setSession);
   };
 
-  const review = (approved: boolean) =>
-    session && run(() => reviewSession(session.session_id, approved, feedback), setSession);
+  const review = (decision: Decision) =>
+    session &&
+    run(() => reviewSession(session.session_id, decision, feedback, remove), (next) => {
+      setSession(next);
+      setRemove([]);
+    });
+
+  const reviewing = session?.status === "awaiting_review";
 
   return (
     <>
@@ -70,8 +82,19 @@ export default function Home() {
             <div key={step.step_id} className="step">
               <h3>Step {step.step_id}: {step.title} <span className="muted small">({step.doc_title})</span></h3>
               {session.questions.filter((q) => q.step_id === step.step_id).map((q) => (
-                <details key={q.prompt} className="question">
-                  <summary>{q.prompt}</summary>
+                <details key={q.prompt} className={`question${remove.includes(q.prompt) ? " dropped" : ""}`}>
+                  <summary>
+                    {reviewing && (
+                      <input
+                        type="checkbox"
+                        title="Drop this question"
+                        checked={remove.includes(q.prompt)}
+                        onChange={() => toggle(q.prompt)}
+                        onClick={(e) => e.stopPropagation()}
+                      />
+                    )}{" "}
+                    {q.prompt}
+                  </summary>
                   <p><strong>Answer:</strong> {q.answer}</p>
                   <blockquote>{q.source_sentence}</blockquote>
                 </details>
@@ -93,16 +116,24 @@ export default function Home() {
             </details>
           )}
 
-          {session.status === "awaiting_review" && (
-            <div className="review">
-              <input value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder="Optional feedback" />
-              <button className="approve" onClick={() => review(true)} disabled={busy}>Approve</button>
-              <button className="reject" onClick={() => review(false)} disabled={busy}>Reject</button>
-            </div>
+          {reviewing && (
+            <>
+              <p className="muted small">
+                Tick questions to drop, add feedback, and press Revise: the agent replaces them and asks you again.
+              </p>
+              <div className="review">
+                <input value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder="Optional feedback" />
+                <button className="approve" onClick={() => review("approve")} disabled={busy}>Approve</button>
+                <button className="revise" onClick={() => review("revise")} disabled={busy}>
+                  Revise{remove.length ? ` (${remove.length})` : ""}
+                </button>
+                <button className="reject" onClick={() => review("reject")} disabled={busy}>Reject</button>
+              </div>
+            </>
           )}
 
           <details className="trace">
-            <summary>Agent trace ({session.attempts} attempt(s))</summary>
+            <summary>Agent trace ({session.attempts} attempt(s), {session.revisions} revision(s))</summary>
             <ol>
               {session.trace.map((t, i) => (
                 <li key={i}><code>{t.node}</code> {t.detail}</li>
