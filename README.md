@@ -2,11 +2,11 @@
 
 <p align="center">
   <b>A LangGraph agent that turns study notes into a checked study plan, retries when its own checks fail, and waits for a human to approve.</b><br>
-  LangGraph · FastAPI · Next.js · Pydantic structured outputs · self-check verifier · human-in-the-loop · checkpoints and traces · pluggable LLM (offline, Ollama, any OpenAI-compatible API)
+  LangGraph · FastAPI · Next.js · MCP server · Pydantic structured outputs · self-check verifier · human-in-the-loop · checkpoints and traces · pluggable LLM (offline, Ollama, any OpenAI-compatible API)
 </p>
 
 <p align="center">
-  <img alt="tests" src="https://img.shields.io/badge/tests-27%20passing-2E7D32">
+  <img alt="tests" src="https://img.shields.io/badge/tests-30%20passing-2E7D32">
   <img alt="plan accuracy" src="https://img.shields.io/badge/plan%20recall-100%25-2E7D32">
   <img alt="api key" src="https://img.shields.io/badge/API%20key-not%20needed-2E7D32">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-blue">
@@ -20,6 +20,7 @@
 - [3. How the graph works](#3-how-the-graph-works)
 - [4. Quick start](#4-quick-start)
 - [5. Choosing a question writer](#5-choosing-a-question-writer)
+- [5.1. Use it from another agent (MCP)](#51-use-it-from-another-agent-mcp)
 - [6. Evaluation](#6-evaluation)
 - [7. Repository structure](#7-repository-structure)
 - [8. Testing and CI](#8-testing-and-ci)
@@ -83,7 +84,7 @@ cd StudyGraph
 # 1) Backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r backend/requirements-dev.txt
-cd backend && pytest && cd ..                  # 27 tests, about 2 seconds
+cd backend && pytest && cd ..                  # 30 tests, about 2 seconds
 python eval/run_eval.py                        # step-by-step evaluation
 uvicorn studygraph.api:app --app-dir backend --reload --port 8000
 
@@ -116,6 +117,20 @@ The writer is chosen with `STUDYGRAPH_PROVIDER` (see [.env.example](.env.example
 | `openai` | Depends on the API | `STUDYGRAPH_BASE_URL` + `STUDYGRAPH_API_KEY` | Any OpenAI-compatible endpoint (OpenAI, Groq, vLLM, LM Studio...) |
 
 A model writer is where the verifier earns its keep: models sometimes quote a sentence that is not in the notes or put the answer inside the question. Those questions are rejected with a reason and the graph retries.
+
+## 5.1. Use it from another agent (MCP)
+
+`backend/studygraph/mcp_server.py` exposes the agent as three [Model Context Protocol](https://modelcontextprotocol.io) tools, so Claude Desktop, an IDE agent or any MCP client can use it: `start_study_session`, `review_study_session` and `get_study_session`. The review step still applies: the calling agent has to send an explicit approve, reject or revise, so it can show the questions to its user first.
+
+```bash
+python -m studygraph.mcp_server        # stdio transport; run from backend/
+```
+
+Example client entry (paths are yours):
+
+```json
+{ "mcpServers": { "studygraph": { "command": "python", "args": ["-m", "studygraph.mcp_server"], "cwd": "<path to StudyGraph>/backend" } } }
+```
 
 # 6. Evaluation
 
@@ -155,7 +170,7 @@ Every folder has its own README that explains what is inside.
 
 # 8. Testing and CI
 
-- `backend/tests/` covers the plan, grounding of every accepted question, the pause and resume around human review, approve, reject and **revise** paths, the revision limit, SQLite checkpoints surviving a restart, the no-match path, the **retry loop** (a fake writer returns an ungrounded question first, so the graph must reject it and retry), the attempt limit, every verifier rule, both LLM writers (calls mocked with `httpx.MockTransport`) and the API.
+- `backend/tests/` covers the plan, grounding of every accepted question, the pause and resume around human review, approve, reject and **revise** paths, the revision limit, SQLite checkpoints surviving a restart, the no-match path, the **retry loop** (a fake writer returns an ungrounded question first, so the graph must reject it and retry), the attempt limit, every verifier rule, both LLM writers (calls mocked with `httpx.MockTransport`), the API and the MCP tools.
 - `test_eval_gate.py` runs the full evaluation and **fails the build if the agent gets worse**.
 - GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the tests, posts the evaluation report to the job summary, and type-checks and builds the frontend.
 
@@ -171,7 +186,6 @@ Every folder has its own README that explains what is inside.
 
 - [ ] Tracing with Langfuse, next to the built-in trace
 - [ ] Larger open corpus (an OpenStax textbook, CC BY 4.0)
-- [ ] An MCP tool that exposes "make a study plan" to other agents
 - [ ] Answer checking: the learner answers, the agent grades against the source sentence
 
 # 11. License

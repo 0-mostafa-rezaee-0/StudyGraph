@@ -16,6 +16,7 @@ The agent itself. Each file does one job, so the graph reads like the diagram in
 | `verifier.py` | The self-check rules; every failure carries a readable reason |
 | `graph.py` | The LangGraph state machine: plan, generate, verify, retry loop, pause for review (approve, reject or revise), publish |
 | `api.py` | HTTP endpoints: start a session, read it, review it, health |
+| `mcp_server.py` | The same actions as MCP tools for other agents (`python -m studygraph.mcp_server`) |
 
 # 3. Usage
 

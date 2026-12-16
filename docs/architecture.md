@@ -40,6 +40,10 @@ The graph is compiled with `MemorySaver()` and `interrupt_before=["review"]`. Ea
 
 By default `MemorySaver` keeps sessions in memory, so they end when the server restarts. With `STUDYGRAPH_CHECKPOINT_DB=<file>` the graph uses LangGraph's `SqliteSaver` instead: every step's state is written to that file, and a new server process can read and resume any paused session (see `test_sqlite_checkpoints_survive_a_restart`).
 
+## MCP server
+
+`studygraph/mcp_server.py` wraps the same `StudyGraph` object in three FastMCP tools (`start_study_session`, `review_study_session`, `get_study_session`). It adds no logic of its own, so the HTTP API, the web page and MCP clients all run the same graph and the same checks. A calling agent still has to make the review decision explicitly.
+
 ## Verifier rules
 
 In order; the first failure is the reason shown.

@@ -21,6 +21,7 @@ The FastAPI service that runs the StudyGraph agent: it plans study steps, writes
 pip install -r requirements-dev.txt
 pytest
 uvicorn studygraph.api:app --reload --port 8000
+python -m studygraph.mcp_server          # the agent as MCP tools, over stdio
 ```
 
 Docker, from the repository root: `docker build -f backend/Dockerfile -t studygraph . && docker run -p 8000:8000 studygraph`.
