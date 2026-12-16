@@ -8,7 +8,7 @@ Continuous integration: every push is tested and built.
 
 | File | What it does |
 | --- | --- |
-| `ci.yml` | Backend: installs pinned dependencies and runs `pytest` (offline writer, no key). Frontend: `npm ci`, type-check, build |
+| `ci.yml` | Backend: installs pinned dependencies and runs `pytest` (offline writer, no key, includes the evaluation gate), then runs `eval/run_eval.py` and posts its report to the job summary. Frontend: `npm ci`, type-check, build |
 
 # 3. Usage
 

@@ -1,0 +1,16 @@
+{"id": "g01", "goal": "the average and the middle value of a data set", "expected_section": "Measures of center"}
+{"id": "g02", "goal": "how spread out data is: variance and standard deviation", "expected_section": "Measures of spread"}
+{"id": "g03", "goal": "skewed distributions and their shape", "expected_section": "Shape of a distribution"}
+{"id": "g04", "goal": "what is a sample space and an event", "expected_section": "Events and outcomes"}
+{"id": "g05", "goal": "addition rule and complement rule of probability", "expected_section": "Rules of probability"}
+{"id": "g06", "goal": "probability of A given B and independence", "expected_section": "Conditional probability"}
+{"id": "g07", "goal": "difference between a population and a sample", "expected_section": "Populations and samples"}
+{"id": "g08", "goal": "sampling distribution and standard error of a statistic", "expected_section": "Sampling distributions"}
+{"id": "g09", "goal": "why sample means look normal for large samples", "expected_section": "The central limit theorem"}
+{"id": "g10", "goal": "margin of error and confidence level", "expected_section": "Confidence intervals"}
+{"id": "g11", "goal": "null hypothesis and p-value", "expected_section": "Hypothesis tests"}
+{"id": "g12", "goal": "type I and type II errors and power", "expected_section": "Errors in testing"}
+{"id": "o01", "goal": "how to bake sourdough bread", "expected_section": null}
+{"id": "o02", "goal": "photosynthesis in green plants", "expected_section": null}
+{"id": "o03", "goal": "causes of the French revolution", "expected_section": null}
+{"id": "o04", "goal": "javascript closures and promises", "expected_section": null}

@@ -1,0 +1,295 @@
+{
+  "run_at": "2026-12-16T10:58:30+00:00",
+  "config": {
+    "provider": "template",
+    "max_steps": 3,
+    "questions_per_step": 2,
+    "max_attempts": 3
+  },
+  "summary": {
+    "plan_top1": 0.917,
+    "plan_recall": 1.0,
+    "off_topic_no_match": 1.0,
+    "questions_per_step": 1.686,
+    "empty_step_rate": 0.0,
+    "avg_attempts": 2.333,
+    "grounding_rate": 1.0
+  },
+  "rejection_reasons": {
+    "answer is a vague phrase, not a term": 6,
+    "answer is too long to grade reliably": 1
+  },
+  "rows": [
+    {
+      "id": "g01",
+      "goal": "the average and the middle value of a data set",
+      "expected_section": "Measures of center",
+      "plan": [
+        "Measures of center",
+        "Measures of spread",
+        "Events and outcomes"
+      ],
+      "status": "awaiting_review",
+      "top1": true,
+      "in_plan": true,
+      "accepted": 6,
+      "rejected": 0,
+      "empty_steps": 0,
+      "attempts": 1,
+      "grounded": true
+    },
+    {
+      "id": "g02",
+      "goal": "how spread out data is: variance and standard deviation",
+      "expected_section": "Measures of spread",
+      "plan": [
+        "Measures of spread",
+        "Sampling distributions",
+        "Measures of center"
+      ],
+      "status": "awaiting_review",
+      "top1": true,
+      "in_plan": true,
+      "accepted": 6,
+      "rejected": 0,
+      "empty_steps": 0,
+      "attempts": 1,
+      "grounded": true
+    },
+    {
+      "id": "g03",
+      "goal": "skewed distributions and their shape",
+      "expected_section": "Shape of a distribution",
+      "plan": [
+        "Shape of a distribution",
+        "The central limit theorem",
+        "Sampling distributions"
+      ],
+      "status": "awaiting_review",
+      "top1": true,
+      "in_plan": true,
+      "accepted": 4,
+      "rejected": 1,
+      "empty_steps": 0,
+      "attempts": 3,
+      "grounded": true
+    },
+    {
+      "id": "g04",
+      "goal": "what is a sample space and an event",
+      "expected_section": "Events and outcomes",
+      "plan": [
+        "Events and outcomes",
+        "Rules of probability",
+        "Conditional probability"
+      ],
+      "status": "awaiting_review",
+      "top1": true,
+      "in_plan": true,
+      "accepted": 5,
+      "rejected": 2,
+      "empty_steps": 0,
+      "attempts": 3,
+      "grounded": true
+    },
+    {
+      "id": "g05",
+      "goal": "addition rule and complement rule of probability",
+      "expected_section": "Rules of probability",
+      "plan": [
+        "Conditional probability",
+        "Rules of probability",
+        "Events and outcomes"
+      ],
+      "status": "awaiting_review",
+      "top1": false,
+      "in_plan": true,
+      "accepted": 5,
+      "rejected": 2,
+      "empty_steps": 0,
+      "attempts": 3,
+      "grounded": true
+    },
+    {
+      "id": "g06",
+      "goal": "probability of A given B and independence",
+      "expected_section": "Conditional probability",
+      "plan": [
+        "Conditional probability",
+        "Rules of probability",
+        "Events and outcomes"
+      ],
+      "status": "awaiting_review",
+      "top1": true,
+      "in_plan": true,
+      "accepted": 5,
+      "rejected": 2,
+      "empty_steps": 0,
+      "attempts": 3,
+      "grounded": true
+    },
+    {
+      "id": "g07",
+      "goal": "difference between a population and a sample",
+      "expected_section": "Populations and samples",
+      "plan": [
+        "Populations and samples",
+        "The central limit theorem",
+        "Confidence intervals"
+      ],
+      "status": "awaiting_review",
+      "top1": true,
+      "in_plan": true,
+      "accepted": 4,
+      "rejected": 0,
+      "empty_steps": 0,
+      "attempts": 3,
+      "grounded": true
+    },
+    {
+      "id": "g08",
+      "goal": "sampling distribution and standard error of a statistic",
+      "expected_section": "Sampling distributions",
+      "plan": [
+        "Sampling distributions",
+        "Populations and samples",
+        "The central limit theorem"
+      ],
+      "status": "awaiting_review",
+      "top1": true,
+      "in_plan": true,
+      "accepted": 5,
+      "rejected": 0,
+      "empty_steps": 0,
+      "attempts": 3,
+      "grounded": true
+    },
+    {
+      "id": "g09",
+      "goal": "why sample means look normal for large samples",
+      "expected_section": "The central limit theorem",
+      "plan": [
+        "The central limit theorem",
+        "Sampling distributions",
+        "Confidence intervals"
+      ],
+      "status": "awaiting_review",
+      "top1": true,
+      "in_plan": true,
+      "accepted": 4,
+      "rejected": 0,
+      "empty_steps": 0,
+      "attempts": 3,
+      "grounded": true
+    },
+    {
+      "id": "g10",
+      "goal": "margin of error and confidence level",
+      "expected_section": "Confidence intervals",
+      "plan": [
+        "Confidence intervals",
+        "Errors in testing",
+        "Sampling distributions"
+      ],
+      "status": "awaiting_review",
+      "top1": true,
+      "in_plan": true,
+      "accepted": 5,
+      "rejected": 0,
+      "empty_steps": 0,
+      "attempts": 3,
+      "grounded": true
+    },
+    {
+      "id": "g11",
+      "goal": "null hypothesis and p-value",
+      "expected_section": "Hypothesis tests",
+      "plan": [
+        "Hypothesis tests",
+        "Errors in testing",
+        "Measures of center"
+      ],
+      "status": "awaiting_review",
+      "top1": true,
+      "in_plan": true,
+      "accepted": 6,
+      "rejected": 0,
+      "empty_steps": 0,
+      "attempts": 1,
+      "grounded": true
+    },
+    {
+      "id": "g12",
+      "goal": "type I and type II errors and power",
+      "expected_section": "Errors in testing",
+      "plan": [
+        "Errors in testing",
+        "Sampling distributions"
+      ],
+      "status": "awaiting_review",
+      "top1": true,
+      "in_plan": true,
+      "accepted": 4,
+      "rejected": 0,
+      "empty_steps": 0,
+      "attempts": 1,
+      "grounded": true
+    },
+    {
+      "id": "o01",
+      "goal": "how to bake sourdough bread",
+      "expected_section": null,
+      "plan": [],
+      "status": "no_match",
+      "top1": false,
+      "in_plan": false,
+      "accepted": 0,
+      "rejected": 0,
+      "empty_steps": 0,
+      "attempts": 0,
+      "grounded": true
+    },
+    {
+      "id": "o02",
+      "goal": "photosynthesis in green plants",
+      "expected_section": null,
+      "plan": [],
+      "status": "no_match",
+      "top1": false,
+      "in_plan": false,
+      "accepted": 0,
+      "rejected": 0,
+      "empty_steps": 0,
+      "attempts": 0,
+      "grounded": true
+    },
+    {
+      "id": "o03",
+      "goal": "causes of the French revolution",
+      "expected_section": null,
+      "plan": [],
+      "status": "no_match",
+      "top1": false,
+      "in_plan": false,
+      "accepted": 0,
+      "rejected": 0,
+      "empty_steps": 0,
+      "attempts": 0,
+      "grounded": true
+    },
+    {
+      "id": "o04",
+      "goal": "javascript closures and promises",
+      "expected_section": null,
+      "plan": [],
+      "status": "no_match",
+      "top1": false,
+      "in_plan": false,
+      "accepted": 0,
+      "rejected": 0,
+      "empty_steps": 0,
+      "attempts": 0,
+      "grounded": true
+    }
+  ]
+}

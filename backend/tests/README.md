@@ -13,6 +13,7 @@ Proof that the agent plans, checks, retries, pauses and resumes as designed. No 
 | `test_verifier.py` | Each self-check rule, with its reason |
 | `test_writers.py` | The template writer, JSON parsing of model replies, Ollama and OpenAI-compatible request formats |
 | `test_api.py` | The HTTP endpoints, error codes and input validation |
+| `test_eval_gate.py` | Runs the full step-by-step evaluation and fails if the agent gets worse |
 
 # 3. Usage
 

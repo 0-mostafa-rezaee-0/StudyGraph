@@ -6,7 +6,8 @@
 </p>
 
 <p align="center">
-  <img alt="tests" src="https://img.shields.io/badge/tests-25%20passing-2E7D32">
+  <img alt="tests" src="https://img.shields.io/badge/tests-26%20passing-2E7D32">
+  <img alt="plan accuracy" src="https://img.shields.io/badge/plan%20recall-100%25-2E7D32">
   <img alt="api key" src="https://img.shields.io/badge/API%20key-not%20needed-2E7D32">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-blue">
 </p>
@@ -19,11 +20,12 @@
 - [3. How the graph works](#3-how-the-graph-works)
 - [4. Quick start](#4-quick-start)
 - [5. Choosing a question writer](#5-choosing-a-question-writer)
-- [6. Repository structure](#6-repository-structure)
-- [7. Testing and CI](#7-testing-and-ci)
-- [8. Design decisions](#8-design-decisions)
-- [9. Roadmap](#9-roadmap)
-- [10. License](#10-license)
+- [6. Evaluation](#6-evaluation)
+- [7. Repository structure](#7-repository-structure)
+- [8. Testing and CI](#8-testing-and-ci)
+- [9. Design decisions](#9-design-decisions)
+- [10. Roadmap](#10-roadmap)
+- [11. License](#11-license)
 
 </details>
 
@@ -80,7 +82,8 @@ cd StudyGraph
 # 1) Backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r backend/requirements-dev.txt
-cd backend && pytest && cd ..                  # 25 tests, about 1 second
+cd backend && pytest && cd ..                  # 26 tests, about 2 seconds
+python eval/run_eval.py                        # step-by-step evaluation
 uvicorn studygraph.api:app --app-dir backend --reload --port 8000
 
 # 2) Frontend (new terminal)
@@ -113,7 +116,27 @@ The writer is chosen with `STUDYGRAPH_PROVIDER` (see [.env.example](.env.example
 
 A model writer is where the verifier earns its keep: models sometimes quote a sentence that is not in the notes or put the answer inside the question. Those questions are rejected with a reason and the graph retries.
 
-# 6. Repository structure
+# 6. Evaluation
+
+An agent is more than its final answer, so `python eval/run_eval.py` scores **each stage** on 16 fixed goals ([eval/goals.jsonl](eval/goals.jsonl)): 12 that match one section of the notes, and 4 off-topic goals that must produce no plan. Results go to [eval/results/latest.json](eval/results/latest.json) and [eval/results/report.md](eval/results/report.md).
+
+Current results, offline `template` writer:
+
+| Stage | Metric | Value |
+| --- | --- | --- |
+| Plan | Expected section is step 1 | **92%** (11 of 12) |
+| Plan | Expected section is in the plan | **100%** |
+| Plan | Off-topic goals end with no plan | **100%** (4 of 4) |
+| Generate + verify | Accepted questions per step (target 2) | 1.69 |
+| Generate + verify | Steps left with no accepted question | 0% |
+| Generate + verify | Average attempts (limit 3) | 2.33 |
+| Grounding | Accepted questions backed by the notes | **100%** |
+
+**The one miss:** *"addition rule and complement rule of probability"* puts *Conditional probability* first and *Rules of probability* second, because the word "probability" is spread across all three probability sections. It is the same vocabulary limit of lexical ranking that CiteRAG documents, and the evaluation will show whether embeddings fix it.
+
+The rejection reasons are counted too: most rejected template questions are vague answers ("many ...", "two ..."), which is exactly what the verifier is for. `backend/tests/test_eval_gate.py` fails the build if grounding, plan recall or off-topic handling drop below 100%, or plan top-1 below 85%.
+
+# 7. Repository structure
 
 ```text
 StudyGraph/
@@ -121,6 +144,7 @@ StudyGraph/
 │   ├── studygraph/     graph, writers, verifier, retriever, ingest, schemas, api
 │   └── tests/          graph, retry loop, verifier, writers and API tests
 ├── data/notes/         original study notes the agent plans from
+├── eval/               goals, step-by-step evaluation script, results
 ├── frontend/           Next.js review page
 ├── docs/               architecture notes
 └── .github/workflows/  CI: backend tests, frontend type-check and build
@@ -128,12 +152,13 @@ StudyGraph/
 
 Every folder has its own README that explains what is inside.
 
-# 7. Testing and CI
+# 8. Testing and CI
 
 - `backend/tests/` covers the plan, grounding of every accepted question, the pause and resume around human review, approve, reject and **revise** paths, the revision limit, the no-match path, the **retry loop** (a fake writer returns an ungrounded question first, so the graph must reject it and retry), the attempt limit, every verifier rule, both LLM writers (calls mocked with `httpx.MockTransport`) and the API.
-- GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the tests and type-checks and builds the frontend.
+- `test_eval_gate.py` runs the full evaluation and **fails the build if the agent gets worse**.
+- GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the tests, posts the evaluation report to the job summary, and type-checks and builds the frontend.
 
-# 8. Design decisions
+# 9. Design decisions
 
 - **Checks in code, not in a second prompt.** The verifier is a few explainable rules. Each failure has a reason a person can read, and the same rules apply to every writer.
 - **Bounded retries.** The loop stops at `STUDYGRAPH_MAX_ATTEMPTS`, and a step that still has no good question is shown as such instead of being padded.
@@ -141,7 +166,7 @@ Every folder has its own README that explains what is inside.
 - **Offline by default.** The template writer makes the whole agent runnable and testable without a model, a GPU or a key.
 - **Same retriever as [CiteRAG](https://github.com/0-mostafa-rezaee-0/CiteRAG).** BM25 written from scratch is enough to rank a few dozen sections and keeps the project dependency-light.
 
-# 9. Roadmap
+# 10. Roadmap
 
 - [ ] Persistent checkpoints (SQLite) so sessions survive a restart
 - [ ] Tracing with Langfuse, next to the built-in trace
@@ -149,6 +174,6 @@ Every folder has its own README that explains what is inside.
 - [ ] An MCP tool that exposes "make a study plan" to other agents
 - [ ] Answer checking: the learner answers, the agent grades against the source sentence
 
-# 10. License
+# 11. License
 
 MIT. See [LICENSE](LICENSE). The notes in `data/notes/` are original material written for this project.
