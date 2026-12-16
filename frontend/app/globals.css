@@ -1,0 +1,50 @@
+:root {
+  --bg: #f7f7f5;
+  --fg: #1d1d1f;
+  --muted: #6b6b70;
+  --line: #e2e2e0;
+  --accent: #2f5bd3;
+  --ok: #1f7a4d;
+  --warn: #9a6400;
+  --bad: #b3261e;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--fg); }
+main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+.topbar { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; border-bottom: 1px solid var(--line); background: #fff; }
+.brand { font-weight: 700; }
+.topbar nav a { margin-left: 18px; color: var(--accent); text-decoration: none; }
+h1 { font-size: 1.6rem; margin: 0 0 6px; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.ask { display: flex; gap: 8px; margin: 20px 0 12px; }
+.ask input { flex: 1; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 1rem; }
+.ask button { padding: 0 20px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-size: 1rem; cursor: pointer; }
+.ask button:disabled { opacity: 0.6; }
+.examples { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 0.85rem; }
+.answer { margin-top: 24px; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 10px; padding: 16px 20px; }
+.answer.refused { border-left-color: var(--warn); }
+.answer.false_premise { border-left-color: var(--accent); }
+.badge { font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.sources blockquote { margin: 6px 0 12px; padding-left: 12px; border-left: 2px solid var(--line); color: var(--muted); }
+.error { color: var(--bad); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 20px 0; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.card .value { font-size: 1.6rem; font-weight: 700; }
+table { width: 100%; border-collapse: collapse; background: #fff; font-size: 0.9rem; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+tr.miss td { background: #fff4f2; }
+.panel { margin-top: 24px; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; padding: 16px 20px; }
+.panel.published { border-left-color: var(--ok); }
+.panel.rejected, .panel.no_match { border-left-color: var(--warn); }
+.step h3 { font-size: 1.05rem; margin: 18px 0 8px; }
+.question { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; }
+.question summary { cursor: pointer; }
+.question blockquote { margin: 6px 0; padding-left: 12px; border-left: 2px solid var(--line); color: var(--muted); }
+.rejected, .trace { margin-top: 16px; font-size: 0.9rem; }
+.review { display: flex; gap: 8px; margin-top: 18px; }
+.review input { flex: 1; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.review button { padding: 0 18px; border: 0; border-radius: 10px; color: #fff; cursor: pointer; }
+.review .approve { background: var(--ok); }
+.review .reject { background: var(--bad); }
